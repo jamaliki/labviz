@@ -7,6 +7,31 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 
 
+def annotate(text, xy, ax=None, *, background=None, background_alpha=0.92,
+             padding=0.2, zorder=10, **text_kw):
+    """Annotate above ordinary data artists, on a rounded translucent background.
+
+    The background defaults to the actual axes face colour. ``background_alpha``
+    affects only the box (1 masks underlying data; 0 is fully transparent).
+    ``padding`` is a fraction of the font size. ``zorder=10`` puts the annotation
+    above normal lines, markers and legends, not arbitrary higher-zorder artists.
+    Pass ``bbox=None`` to remove the box or a bbox dict to replace its style.
+    Other keyword arguments are forwarded to ``Axes.annotate``, including
+    ``xycoords``, ``xytext``, ``textcoords``, and ``arrowprops``.
+    """
+    ax = ax or plt.gca()
+    if not np.isfinite(padding) or padding < 0:
+        raise ValueError("padding must be finite and non-negative")
+    if not 0 <= background_alpha <= 1:
+        raise ValueError("background_alpha must be between 0 and 1")
+    text_kw.setdefault("bbox", {
+        "boxstyle": f"round,pad={padding}",
+        "facecolor": ax.get_facecolor() if background is None else background,
+        "edgecolor": "none", "alpha": background_alpha,
+    })
+    return ax.annotate(text, xy=xy, zorder=zorder, **text_kw)
+
+
 def panel_labels(fig=None, axes=None, labels=None, dx=None, dy=None, **text_kw):
     """Bold lower-case a, b, c … outside the top-left corner of each axes (Nature style).
 
@@ -29,6 +54,7 @@ def label_lines(ax=None, pad=4, fontsize=None, weight="semibold", **text_kw):
     """Write each line's label at its right-hand end in its own colour, instead of a legend.
 
     Labels are nudged apart vertically when they would collide. Lines whose label starts with "_" are skipped.
+    Uses :func:`annotate` backgrounds and layering; pass ``bbox=None`` for bare text.
     """
     ax = ax or plt.gca()
     lines = [l for l in ax.get_lines() if not l.get_label().startswith("_")]
@@ -55,7 +81,7 @@ def label_lines(ax=None, pad=4, fontsize=None, weight="semibold", **text_kw):
     for k, i in enumerate(order):
         l, x, y = ends[i]
         ydata = ax.transData.inverted().transform((0, ys[k]))[1]
-        out.append(ax.annotate(l.get_label(), xy=(x, ydata), xytext=(pad, 0), textcoords="offset points",
+        out.append(annotate(l.get_label(), xy=(x, ydata), ax=ax, xytext=(pad, 0), textcoords="offset points",
                                ha="left", va="center", color=l.get_color(), fontsize=fs, fontweight=weight,
                                annotation_clip=False, **text_kw))
     if ax.get_legend():

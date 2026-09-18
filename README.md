@@ -36,6 +36,31 @@ im = labviz.heatmap(M, ax); fig.colorbar(im)       # rounded cells, hairline gap
 sns.heatmap(M, cmap=labviz.sequential("Deep Sea Harvest"))   # or plain; cmap="viridis" is also fine
 ```
 
+## Readable annotations
+
+Use `annotate()` for values, callouts, and labels over data. Its rounded box uses
+the actual axes background with 92% opacity, keeping the text opaque. It defaults
+to `zorder=10`, above ordinary lines, markers, and legends. For unusually high
+data layers, set a larger `zorder` explicitly. Standard Matplotlib text is not
+modified. `label_lines()` uses this helper automatically.
+
+```python
+labviz.annotate("4.53 Å", (3, 4.53), ax=ax,
+                xytext=(0, 8), textcoords="offset points", ha="center")
+labviz.annotate("Reference", (0.98, 1.60), ax=ax,
+                xycoords=ax.get_yaxis_transform(), ha="right",
+                background_alpha=1, padding=0.25, zorder=20)
+labviz.label_lines(ax, background_alpha=0.85)
+labviz.label_lines(ax, bbox=None)  # no background; custom bbox dicts also work
+```
+
+`background=` overrides the box colour; `background_alpha=0` makes the box fully
+transparent, which **does not hide underlying lines**. `padding` is measured in
+fractions of the font size. Other keywords pass through to `Axes.annotate()`.
+
+Rounded bars remain explicit: use `round_bars(ax)` after choosing axis limits and
+layout. Ordinary `ax.bar()` deliberately retains Matplotlib's square corners.
+
 ## What a mode sets
 
 | | paper / print | slides / dark |
@@ -61,4 +86,10 @@ sns.heatmap(M, cmap=labviz.sequential("Deep Sea Harvest"))   # or plain; cmap="v
 ```bash
 python -m labviz.gallery --out gallery                 # 8 chart types × 4 modes, default palette
 python -m labviz.gallery --all-palettes --formats png svg
+```
+
+## Tests
+
+```bash
+PYTHONPATH=src MPLBACKEND=Agg python -m unittest discover -s tests -v
 ```

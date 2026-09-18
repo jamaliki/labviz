@@ -95,11 +95,11 @@ def lollipop(ax):
     ax.hlines(y, 0, vals, color=c, linewidth=plt.rcParams["lines.linewidth"])
     ax.plot(vals, y, "o", color=c)
     for v, yy in zip(vals, y):
-        ax.annotate(f"{v:.0f}", (v, yy), xytext=(7, 0), textcoords="offset points", va="center", fontsize=plt.rcParams["xtick.labelsize"])
+        labviz.annotate(f"{v:.0f}", (v, yy), ax=ax, xytext=(7, 0), textcoords="offset points", va="center", fontsize=plt.rcParams["xtick.labelsize"])
     ax.set_yticks(y, names)
     ax.grid(False)
     labviz.despine(ax, left=True)
-    ax.set(xlabel="Expression yield (mg L⁻¹)", title="Yields, sorted", xlim=(0, 110))
+    ax.set(xlabel=r"Expression yield (mg L$^{-1}$)", title="Yields, sorted", xlim=(0, 110))
 
 
 def facets(fig, axes):
