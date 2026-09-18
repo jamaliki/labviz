@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "labviz"
+version = "0.1.0"
+description = "The group's data-visualisation style: Design Corner palettes, Nature-width figures, minimal axes, for matplotlib and seaborn."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["matplotlib>=3.7", "numpy"]
+
+[project.optional-dependencies]
+seaborn = ["seaborn>=0.12"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
