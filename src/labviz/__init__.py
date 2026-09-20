@@ -1,15 +1,15 @@
 """labviz: one call, then plain matplotlib.
 
     import labviz
-    labviz.use("Deep Sea Harvest", mode="paper")
+    labviz.use("Deep Sea Harvest", mode="paper")     # paper | slides | dark | print (Bertin) | archive | economist | rams | swiss | bauhaus | midcentury
 """
-from .palettes import PALETTES, DEFAULT, palette, sequential, diverging, order_for_lines, ensure_contrast
-from .theme import use, theme, rc, figure, MODES, WIDTHS, COLOURS
-from .helpers import annotate, panel_labels, label_lines, save, despine, round_bars, heatmap, legend_boxed
+from .palettes import PALETTES, DEFAULT, palette, accent, signal, sequential, diverging, order_for_lines, ensure_contrast
+from .theme import use, theme, rc, figure, MODES, WIDTHS, COLOURS, CURRENT, theme_mode
+from .helpers import panel_labels, label_lines, save, despine, round_bars, heatmap, legend_boxed, callout, refline, caps, subtitle, key_row, source, right_labels, hatch_bars, module_grid, stipple_band, print_shadow
 
-__version__ = "0.1.1"
+__version__ = "0.3.0"
 __all__ = [
-    "PALETTES", "DEFAULT", "palette", "sequential", "diverging", "order_for_lines", "ensure_contrast",
-    "use", "theme", "rc", "figure", "MODES", "WIDTHS", "COLOURS",
-    "annotate", "panel_labels", "label_lines", "save", "despine", "round_bars", "heatmap", "legend_boxed",
+    "PALETTES", "DEFAULT", "palette", "accent", "signal", "sequential", "diverging", "order_for_lines", "ensure_contrast",
+    "use", "theme", "rc", "figure", "MODES", "WIDTHS", "COLOURS", "CURRENT", "theme_mode",
+    "panel_labels", "label_lines", "save", "despine", "round_bars", "heatmap", "legend_boxed", "callout", "refline", "caps", "subtitle", "key_row", "source", "right_labels", "hatch_bars", "module_grid", "stipple_band", "print_shadow",
 ]
