@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from cycler import cycler
 
 from .palettes import DEFAULT, GREYS, palette, accent, sequential, diverging
+from .fonts import register_fonts
 
 MM = 1 / 25.4
 # Nature: 89 mm single column, 183 mm double; slides are 16:9 at 13.33 × 7.5 in (1920 × 1080 @ 144 dpi)
@@ -28,7 +29,7 @@ COLOURS = {
     "midcentury": dict(paper="#ffffff", ink="#3B322C", muted="#7A6E66", spine="#3B322C", grid="#e1d9cc"),
 }
 ARCHIVE_GREYS = ["#5b5751", "#9a958b", "#c4bfb3"]
-ARCHIVE_FONT = "Helvetica"
+ARCHIVE_FONT = "TeX Gyre Heros"
 # fixed palettes of the historical styles
 SWISS = ["#E63312", "#111111", "#666666", "#aaaaaa"]
 BAUHAUS = ["#D8262C", "#1B4FA3", "#F2B705", "#111111"]
@@ -52,16 +53,19 @@ _FONT_WARNED = set()
 FALLBACK_FONTS = ["Helvetica", "Arial", "DejaVu Sans"]
 
 
-def _check_font(font):
+def _check_font(font, strict=False):
+    register_fonts()
+    if strict:
+        mpl.font_manager.findfont(font, fallback_to_default=False)
+        return
     if font in _FONT_WARNED:
         return
     _FONT_WARNED.add(font)
     names = {f.name for f in mpl.font_manager.fontManager.ttflist}
     if font not in names:
-        hint = (" Install the static TTFs from https://fonts.google.com/specimen/Figtree" if font == "Figtree" else "")
         warnings.warn(
-            f"labviz: font '{font}' is not installed; falling back to {'/'.join(FALLBACK_FONTS)}.{hint} "
-            "After installing a font, delete ~/.cache/matplotlib so matplotlib rebuilds its font list.", stacklevel=3)
+            f"labviz: font '{font}' is unavailable; falling back to {'/'.join(FALLBACK_FONTS)}. "
+            "Use a bundled family or register custom files with font_manager.addfont().", stacklevel=3)
 
 
 def _default_font(mode):
@@ -72,10 +76,11 @@ def rc(palette_name=None, mode="paper", font=None):
     """The rcParams dict for a palette, mode and font, without applying it.
 
     font is any installed family name, e.g. "Arial" for a Nature submission. Sizes and weights are unchanged.
-    Defaults to Figtree, or Helvetica in archive / rams / swiss / bauhaus / print.
+    Defaults to bundled Figtree, or TeX Gyre Heros in the historical modes.
     """
     if mode not in SCALES:
         raise ValueError(f"mode must be one of {MODES}")
+    register_fonts()
     palette_name = palette_name or DEFAULT
     font = font or _default_font(mode)
     c, s = COLOURS[mode], SCALES[mode]
@@ -129,7 +134,7 @@ def rc(palette_name=None, mode="paper", font=None):
         "xtick.major.width": hair, "ytick.major.width": hair,
         "xtick.major.pad": s["pad"], "ytick.major.pad": s["pad"],
         "xtick.minor.size": s["tick"] * 0.5, "ytick.minor.size": s["tick"] * 0.5, "xtick.minor.width": hair * 0.8, "ytick.minor.width": hair * 0.8,
-        "lines.linewidth": s["lw"], "lines.markersize": s["marker"], "lines.markeredgewidth": 0,
+        "lines.linewidth": s["lw"], "lines.markersize": s["marker"], "lines.markeredgewidth": 0.8 if mode == "print" else 0,
         "lines.solid_capstyle": "butt" if archive else "round", "lines.solid_joinstyle": "round",
         "lines.dashed_pattern": [6, 3], "lines.dotted_pattern": [1.5, 3], "lines.dashdot_pattern": [6, 3, 1.5, 3],
         "patch.linewidth": 0, "patch.force_edgecolor": False,
@@ -163,36 +168,26 @@ def _mode_sequential(palette_name, mode, paper):
     return cmap
 
 
-def _apply_seaborn(palette_name, mode):
-    try:
-        import seaborn as sns
-    except ImportError:
-        return
-    colors = rc(palette_name, mode)["axes.prop_cycle"].by_key()["color"]
-    sns.set_palette(colors)
-
-
-def use(palette_name=None, mode="paper", font=None):
+def use(palette_name=None, mode="paper", font=None, *, strict_fonts=False):
     """Apply the style globally.
 
     palette_name: any key of labviz.PALETTES. mode: paper | slides | dark | print | archive | economist | rams | swiss | bauhaus | midcentury.
-    font: an installed family; use font="Arial" when a journal requires it. Default Figtree (Helvetica for the historical modes).
+    font: an available family; default bundled Figtree (Heros for historical modes).
+    strict_fonts: reject an unavailable requested family rather than falling back.
     """
     font = font or _default_font(mode)
-    _check_font(font)
+    _check_font(font, strict_fonts)
     mpl.rcParams.update(rc(palette_name, mode, font))
-    _apply_seaborn(palette_name, mode)
     CURRENT.update(palette=palette_name or DEFAULT, mode=mode)
 
 
 @contextlib.contextmanager
-def theme(palette_name=None, mode="paper", font=None):
+def theme(palette_name=None, mode="paper", font=None, *, strict_fonts=False):
     """Scoped version of use(): `with labviz.theme("Cobalt Citrus", "dark", font="Arial"): ...`"""
     font = font or _default_font(mode)
-    _check_font(font)
+    _check_font(font, strict_fonts)
     before = dict(CURRENT)
     with mpl.rc_context(rc(palette_name, mode, font)):
-        _apply_seaborn(palette_name, mode)
         CURRENT.update(palette=palette_name or DEFAULT, mode=mode)
         try:
             yield

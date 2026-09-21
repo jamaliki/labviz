@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib as mpl
 import matplotlib.pyplot as plt
+from .annotations import annotate
 
 
 def panel_labels(fig=None, axes=None, labels=None, dx=None, dy=None, **text_kw):
@@ -52,6 +53,8 @@ def label_lines(ax=None, pad=4, fontsize=None, weight="semibold", samples=False,
             continue
         i = np.flatnonzero(ok)[-1]
         ends.append((l, x[i], y[i]))
+    if not ends:
+        return []
     disp = np.array([ax.transData.transform((x, y))[1] for _, x, y in ends])
     order = np.argsort(disp)
     minsep = fs * 1.15 * fig.dpi / 72
@@ -63,6 +66,13 @@ def label_lines(ax=None, pad=4, fontsize=None, weight="semibold", samples=False,
         l, x, y = ends[i]
         ydata = ax.transData.inverted().transform((0, ys[k]))[1]
         name = l.get_label().upper() if mode == "bauhaus" else l.get_label()
+        label_pad = pad
+        if mode == "economist":
+            # Reserve the rendered right tick-label column, including long values.
+            tick_right = max((t.get_window_extent().x1 for t in ax.get_yticklabels()
+                              if t.get_visible()), default=ax.bbox.x1)
+            endpoint = ax.transData.transform((x, ydata))[0]
+            label_pad = max(pad, (tick_right - endpoint) * 72 / fig.dpi + pad)
         if samples:
             from matplotlib.transforms import offset_copy
             ax.annotate("", xy=(x, ydata), xytext=(pad + 14, 0), textcoords="offset points", annotation_clip=False,
@@ -71,7 +81,7 @@ def label_lines(ax=None, pad=4, fontsize=None, weight="semibold", samples=False,
                 tr = offset_copy(ax.transData, fig=ax.figure, x=pad + 7, y=0, units="points")
                 ax.plot([x], [ydata], marker=l.get_marker(), ms=l.get_markersize(), mfc=l.get_markerfacecolor(), mec=l.get_markeredgecolor(),
                         mew=l.get_markeredgewidth() or 0.8, ls="", color=l.get_color(), transform=tr, clip_on=False, label="_sample")
-        out.append(ax.annotate(name, xy=(x, ydata), xytext=(pad + (18 if samples else 0), 0), textcoords="offset points",
+        out.append(annotate(name, xy=(x, ydata), ax=ax, xytext=(label_pad + (18 if samples else 0), 0), textcoords="offset points",
                                ha="left", va="center", color=mpl.rcParams["text.color"] if samples else l.get_color(), fontsize=fs, fontweight=weight,
                                annotation_clip=False, **text_kw))
     if ax.get_legend():
@@ -300,6 +310,7 @@ def _muted():
 def key_row(ax=None, items=None, y=None):
     """Economist key: a row of swatch + name under the subtitle, in drawing order. Replaces the legend."""
     ax = ax or plt.gca()
+    y = 1 if y is None else y
     handles, labels = ax.get_legend_handles_labels()
     if items is None:
         items = [(l, h.get_color() if hasattr(h, "get_color") else h.get_facecolor()) for h, l in zip(handles, labels) if not l.startswith("_")]
@@ -311,9 +322,9 @@ def key_row(ax=None, items=None, y=None):
     axw = ax.get_window_extent().width
     out = []
     for name, col in items:
-        sw = ax.annotate("", xy=(x, 1), xycoords="axes fraction", xytext=(12, 0), textcoords="offset points",
+        sw = ax.annotate("", xy=(x, y), xycoords="axes fraction", xytext=(12, 0), textcoords="offset points",
                          arrowprops=dict(arrowstyle="-", lw=3, color=col, shrinkA=0, shrinkB=0), annotation_clip=False)
-        t = ax.annotate(name, xy=(x, 1), xycoords="axes fraction", xytext=(16, 0), textcoords="offset points",
+        t = ax.annotate(name, xy=(x, y), xycoords="axes fraction", xytext=(16, 0), textcoords="offset points",
                         ha="left", va="center", fontsize=fs, annotation_clip=False)
         fig.canvas.draw()
         x += (t.get_window_extent().width + 16 + fs * 1.2) / axw

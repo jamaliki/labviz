@@ -8,16 +8,19 @@ Nature-width figures, Figtree, left-and-bottom spines only, direct labels. Plus 
 pip install "git+https://github.com/jamaliki/labviz"          # add [seaborn] for the seaborn extra
 ```
 
-Install [Figtree](https://fonts.google.com/specimen/Figtree) (static TTFs) on each machine, then delete
-`~/.cache/matplotlib` once so matplotlib picks it up. Without it labviz falls back to Helvetica/Arial and warns.
-Any installed family works via `font=`; sizes, weights and everything else stay the same.
+Requires Python 3.11+. Static **Figtree** and **TeX Gyre Heros** (a Helvetica-compatible face)
+are bundled with their licenses and registered automatically, without downloads or OS installation.
+The package prefers its pinned faces over machine-specific versions of those two families.
+Other installed families work via `font=`; use `strict_fonts=True` with `use()` or `theme()`
+to reject an unavailable requested family instead of allowing fallback. No font-cache deletion is needed.
+Font sources, licenses, and checksums are in `src/labviz/fonts/`.
 
 ## Use
 
 ```python
 import labviz, matplotlib.pyplot as plt
 
-labviz.use("Deep Sea Harvest", mode="paper")      # global; modes: paper | slides | dark | print | archive
+labviz.use("Deep Sea Harvest", mode="paper")      # see labviz.MODES for all ten modes
 labviz.use("Deep Sea Harvest", font="Arial")      # when a journal (e.g. Nature) requires Arial/Helvetica
 
 fig, ax = labviz.figure("single")                  # 89 mm wide, golden-ratio tall
@@ -41,7 +44,7 @@ sns.heatmap(M, cmap=labviz.sequential("Deep Sea Harvest"))   # or plain; cmap="v
 ## Archive mode
 
 ```python
-labviz.use("Deep Sea Harvest", mode="archive")     # Helvetica, cream-tuned, closed hairline box, ticks in
+labviz.use("Deep Sea Harvest", mode="archive")     # Heros, cream-tuned, closed hairline box, ticks in
 fig, ax = labviz.figure("single")
 ax.plot(t, wt, label="Wild type"); ax.plot(t, mut, label="S195A")
 labviz.refline(ax, x=12, label="Induction")        # dashed construction line
@@ -75,7 +78,28 @@ Six more voices, each with its own spec page in design-corner. All export transp
 | spines | left + bottom (all four in archive) | left + bottom |
 | tuned on | white (cream `#F7F5EE` archive) | white / `#0f172a` dark |
 
-`print` swaps the palette for four greys paired with solid / dashed / dotted / dash-dot lines and o s ^ D markers.
+`print` uses one ink color and four distinguishable textures: a heavy solid line, a thin line with
+hollow circles, a thin line with tick marks, and a dashed line. `hatch_bars()` supplies area textures.
+Heros is the default for `archive`, `print`, `rams`, `swiss`, and `bauhaus`; other modes use Figtree.
+
+Seaborn uses the active Matplotlib colors without replacing labviz's widths, markers, or dashes.
+Apply labviz after any separate Seaborn theme setup.
+
+## Annotations
+
+```python
+labviz.annotate("Reference", (12, 40), ax=ax)  # background-aware box, foreground text
+labviz.annotate("Bare label", (12, 40), ax=ax, bbox=None)
+labviz.label_lines(ax, background_alpha=0.8, padding=0.2)
+```
+
+`annotate()` accepts ordinary `Axes.annotate` options plus `background`, `background_alpha`,
+and `padding`. The default box takes the axes background, or the figure background when the axes
+are transparent. Opacity affects the box, not the text. Explicit `bbox` replaces those defaults;
+`zorder` controls foreground layering. Text remains editable in SVG.
+In economist mode, direct labels reserve space beyond the right tick labels. Call label helpers
+after setting limits and ticks, and check layout after later changes. `key_row(ax, y=...)` can
+place a separate key above the axes when direct labels would be crowded.
 
 Every export is transparent (`savefig.transparent=True`), so a figure drops onto any slide or page. On screen the
 figure window shows the mode's paper colour so dark-mode figures are readable while you work. Legend and box
@@ -107,3 +131,13 @@ That rewrites `palettes.json`, regenerates `index.html`, and copies the JSON int
 python -m labviz.gallery --out gallery                 # 9 chart types × 5 modes, default palette
 python -m labviz.gallery --all-palettes --formats png svg
 ```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite checks font availability, annotation behavior, style cycles, and all ten export modes.
+Run it against an installed wheel as well as the source, both with and without Seaborn.
+PDF embeds fonts; SVG keeps text editable, so the recipient still needs the matching fonts.
