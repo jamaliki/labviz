@@ -8,7 +8,7 @@ Nature-width figures, Figtree, left-and-bottom spines only, direct labels. Plus 
 pip install "git+https://github.com/jamaliki/labviz"          # add [seaborn] for the seaborn extra
 ```
 
-Requires Python 3.11+. Static **Figtree** and **TeX Gyre Heros** (a Helvetica-compatible face)
+Requires Python 3.11+. Static **Figtree** and **Liberation Sans** (a Helvetica-compatible face)
 are bundled with their licenses and registered automatically, without downloads or OS installation.
 The package prefers its pinned faces over machine-specific versions of those two families.
 Other installed families work via `font=`; use `strict_fonts=True` with `use()` or `theme()`
@@ -44,7 +44,7 @@ sns.heatmap(M, cmap=labviz.sequential("Deep Sea Harvest"))   # or plain; cmap="v
 ## Archive mode
 
 ```python
-labviz.use("Deep Sea Harvest", mode="archive")     # Heros, cream-tuned, closed hairline box, ticks in
+labviz.use("Deep Sea Harvest", mode="archive")     # Liberation Sans, cream-tuned, closed hairline box, ticks in
 fig, ax = labviz.figure("single")
 ax.plot(t, wt, label="Wild type"); ax.plot(t, mut, label="S195A")
 labviz.refline(ax, x=12, label="Induction")        # dashed construction line
@@ -80,7 +80,7 @@ Six more voices, each with its own spec page in design-corner. All export transp
 
 `print` uses one ink color and four distinguishable textures: a heavy solid line, a thin line with
 hollow circles, a thin line with tick marks, and a dashed line. `hatch_bars()` supplies area textures.
-Heros is the default for `archive`, `print`, `rams`, `swiss`, and `bauhaus`; other modes use Figtree.
+Liberation Sans is the default for `archive`, `print`, `rams`, `swiss`, and `bauhaus`; other modes use Figtree.
 
 Seaborn uses the active Matplotlib colors without replacing labviz's widths, markers, or dashes.
 Apply labviz after any separate Seaborn theme setup.

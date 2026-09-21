@@ -63,7 +63,7 @@ class StyleTests(unittest.TestCase):
         count = len(font_manager.fontManager.ttflist)
         self.assertEqual(register_fonts(), files)
         self.assertEqual(len(font_manager.fontManager.ttflist), count)
-        for family in ("Figtree", "TeX Gyre Heros"):
+        for family in ("Figtree", "Liberation Sans"):
             for weight in ("normal", "semibold", "bold"):
                 for style in ("normal", "italic"):
                     props = font_manager.FontProperties(family=family, weight=weight, style=style)
@@ -78,6 +78,13 @@ class StyleTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             labviz.use(font="Labviz nonexistent font 123", strict_fonts=True)
 
+    def test_bundled_outlines_are_compatible_with_pdf_type42(self):
+        from fontTools.ttLib import TTFont
+        for font_file in register_fonts():
+            with TTFont(font_file) as font:
+                self.assertIn("glyf", font, font_file)
+                self.assertNotIn("CFF ", font, font_file)
+
     def test_all_modes_export_editable_vector_and_raster_files(self):
         with tempfile.TemporaryDirectory() as folder:
             for mode in labviz.MODES:
@@ -88,6 +95,7 @@ class StyleTests(unittest.TestCase):
                     labviz.annotate("Note", (0.3, 0.6), ax=ax)
                     written = labviz.save(fig, Path(folder) / mode, formats=("svg", "pdf", "png"))
                     self.assertTrue(all(p.stat().st_size for p in written))
+                    self.assertIn(b"/FontFile2", written[1].read_bytes())
                     root = ET.parse(written[0]).getroot()
                     self.assertTrue(root.findall(".//{http://www.w3.org/2000/svg}text"))
                     self.assertFalse(root.findall(".//{http://www.w3.org/2000/svg}image"))

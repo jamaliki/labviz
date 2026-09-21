@@ -7,7 +7,7 @@ from matplotlib import font_manager
 
 @lru_cache(maxsize=1)
 def register_fonts():
-    """Prefer bundled Figtree/Heros to machine-specific versions, once per process."""
+    """Prefer bundled Figtree/Liberation Sans to machine-specific versions, once per process."""
     directory = Path(__file__).with_name("fonts")
     files = sorted(directory.glob("*.ttf")) + sorted(directory.glob("*.otf"))
     if not files:

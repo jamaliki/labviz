@@ -29,7 +29,7 @@ COLOURS = {
     "midcentury": dict(paper="#ffffff", ink="#3B322C", muted="#7A6E66", spine="#3B322C", grid="#e1d9cc"),
 }
 ARCHIVE_GREYS = ["#5b5751", "#9a958b", "#c4bfb3"]
-ARCHIVE_FONT = "TeX Gyre Heros"
+ARCHIVE_FONT = "Liberation Sans"
 # fixed palettes of the historical styles
 SWISS = ["#E63312", "#111111", "#666666", "#aaaaaa"]
 BAUHAUS = ["#D8262C", "#1B4FA3", "#F2B705", "#111111"]
@@ -76,7 +76,7 @@ def rc(palette_name=None, mode="paper", font=None):
     """The rcParams dict for a palette, mode and font, without applying it.
 
     font is any installed family name, e.g. "Arial" for a Nature submission. Sizes and weights are unchanged.
-    Defaults to bundled Figtree, or TeX Gyre Heros in the historical modes.
+    Defaults to bundled Figtree, or Liberation Sans in the historical modes.
     """
     if mode not in SCALES:
         raise ValueError(f"mode must be one of {MODES}")
@@ -172,7 +172,7 @@ def use(palette_name=None, mode="paper", font=None, *, strict_fonts=False):
     """Apply the style globally.
 
     palette_name: any key of labviz.PALETTES. mode: paper | slides | dark | print | archive | economist | rams | swiss | bauhaus | midcentury.
-    font: an available family; default bundled Figtree (Heros for historical modes).
+    font: an available family; default bundled Figtree (Liberation Sans for historical modes).
     strict_fonts: reject an unavailable requested family rather than falling back.
     """
     font = font or _default_font(mode)
