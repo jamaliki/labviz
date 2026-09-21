@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "labviz"
-version = "0.1.0"
+version = "0.3.0"
 description = "The group's data-visualisation style: Design Corner palettes, Nature-width figures, minimal axes, for matplotlib and seaborn."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -15,3 +15,6 @@ seaborn = ["seaborn>=0.12"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+labviz = ["palettes.json"]

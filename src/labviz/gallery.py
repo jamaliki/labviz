@@ -20,18 +20,30 @@ MUTANTS = ["Wild type", "S195A", "H57A", "D102N"]
 
 
 def line(ax):
+    fig = ax.figure
     t = np.arange(25)
     for k, nm in enumerate(MUTANTS):
         y = 20 + k * 6 + np.cumsum(0.9 - k * 0.25 + (R.random(25) - 0.5) * 3)
         ax.plot(t, y, label=nm)
     ax.set(xlabel="Time (min)", ylabel="Product (µM)", title="Mutants slow turnover")
-    labviz.label_lines(ax)
+    mode = labviz.theme_mode()
+    if mode == "archive":
+        labviz.refline(ax, x=12, label="Induction")
+        labviz.callout(ax)
+    elif mode == "economist":
+        labviz.subtitle(ax, "Product formed, µM, over 24 minutes")
+        labviz.key_row(ax)
+        labviz.source(fig, "Source: group data, run 3")
+    else:
+        if mode == "midcentury":
+            labviz.print_shadow(ax)
+        labviz.label_lines(ax)
 
 
 def scatter(ax):
     for k, (nm, cx, cy) in enumerate([("Apo", 2, 3), ("Substrate", 4.5, 5.2), ("Inhibitor", 3.2, 7)]):
         ax.scatter(cx + R.normal(0, 0.55, 40), cy + R.normal(0, 0.55, 40), label=nm, alpha=0.85)
-    ax.legend(loc="upper left")
+    labviz.legend_boxed(ax)
     ax.set(xlabel="PC1 (42 %)", ylabel="PC2 (17 %)", title="Three conformational states")
 
 
@@ -43,7 +55,10 @@ def bars(ax):
     for k, (nm, v) in enumerate(zip(MUTANTS[:3], vals)):
         ax.bar(x + (k - 1) * w, v, w, label=nm)
     ax.set_xticks(x, cats)
-    labviz.round_bars(ax)
+    if labviz.theme_mode() == "print":
+        labviz.hatch_bars(ax)
+    elif labviz.theme_mode() in ("paper", "slides", "dark"):
+        labviz.round_bars(ax)
     labviz.despine(ax, left=True)
     labviz.legend_boxed(ax)
     ax.set(ylabel="Activity (%)", title="Optimum shifts with pH")
@@ -56,7 +71,7 @@ def violins(ax):
     for body, c in zip(parts["bodies"], colors):
         body.set_facecolor(c); body.set_alpha(0.55); body.set_edgecolor("none")
     ax.boxplot(data, widths=0.12, showfliers=False, patch_artist=True,
-               boxprops=dict(facecolor=plt.rcParams["axes.facecolor"], linewidth=plt.rcParams["axes.linewidth"]),
+               boxprops=dict(facecolor=plt.rcParams["figure.facecolor"], linewidth=plt.rcParams["axes.linewidth"]),
                medianprops=dict(color=plt.rcParams["text.color"], linewidth=plt.rcParams["lines.linewidth"]),
                whiskerprops=dict(linewidth=plt.rcParams["axes.linewidth"]), capprops=dict(linewidth=0))
     ax.set_xticks(range(1, 5), MUTANTS)
@@ -84,6 +99,8 @@ def ci(ax):
     yd = 100 / (1 + (50 / xd) ** 1.2) + R.normal(0, 3, 7)
     ax.errorbar(xd, yd, yerr=[5, 6, 7, 8, 6, 5, 4], fmt="o", color=plt.rcParams["text.color"], markersize=plt.rcParams["lines.markersize"] * 0.9, linewidth=plt.rcParams["axes.linewidth"])
     ax.set_xscale("log")
+    if labviz.theme_mode() == "archive":
+        labviz.refline(ax, x=50, y=50, label="IC$_{50}$ 50 nM")
     ax.set(xlabel="Inhibitor (nM)", ylabel="Inhibition (%)", title="IC$_{50}$ ≈ 50 nM", ylim=(0, 110))
 
 
@@ -113,11 +130,31 @@ def facets(fig, axes):
         ax.set_xlabel("Time (h)")
     for ax in axes[:, 0]:
         ax.set_ylabel("Yield (%)")
-    axes[0, -1].legend(loc="lower right")
+    labviz.legend_boxed(axes[0, -1])
     fig.suptitle("Kinetics by temperature", ha="left", x=0.02)
 
 
-CHARTS = ["line", "scatter", "bars", "violins", "heatmap", "ci", "lollipop", "facets"]
+def rings(fig, ax):
+    """Concentric ring segments on a polar axes: one ring per run, arc length = value."""
+    fig.delaxes(ax)
+    ax = fig.add_subplot(projection="polar")
+    ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)
+    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    runs = [("37 °C", 0.82), ("30 °C", 0.61), ("25 °C", 0.44), ("20 °C", 0.27)]
+    for k, (nm, v) in enumerate(runs):
+        r = 4 - k
+        ax.bar(0, 0.6, width=v * 2 * np.pi, bottom=r - 0.3, align="edge", color=colors[k % len(colors)], label=nm)
+        ax.annotate(f"{nm}  {v:.0%}", xy=(v * 2 * np.pi, r), xytext=(8, 0), textcoords="offset points", va="center",
+                    fontsize=plt.rcParams["legend.fontsize"], color=colors[k % len(colors)])
+    ax.set_rlim(0, 4.6)
+    ax.set_rticks([])
+    ax.set_thetagrids([0, 90, 180, 270], ["0", "25", "50", "75"])
+    ax.grid(True, axis="x", color=plt.rcParams["grid.color"], lw=plt.rcParams["axes.linewidth"], ls=(0, (4, 3)))
+    ax.spines["polar"].set_linewidth(plt.rcParams["axes.linewidth"])
+    ax.set_title("Conversion at 24 h, by temperature")
+
+
+CHARTS = ["line", "scatter", "bars", "violins", "heatmap", "ci", "lollipop", "facets", "rings"]
 
 
 def render(palette, mode, out, formats):
@@ -129,9 +166,14 @@ def render(palette, mode, out, formats):
                 facets(fig, axes)
             else:
                 fig, ax = labviz.figure(width)
-                heatmap(fig, ax) if name == "heatmap" else globals()[name](ax)
+                if name in ("heatmap", "rings"):
+                    globals()[name](fig, ax)
+                else:
+                    globals()[name](ax)
                 labviz.panel_labels(fig)
             slug = palette.lower().replace(" ", "-")
+            if mode == "swiss":
+                labviz.module_grid(fig)
             labviz.save(fig, out / f"{slug}__{mode}__{name}", formats=formats, dpi=200)
             plt.close(fig)
 
