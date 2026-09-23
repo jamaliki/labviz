@@ -2,17 +2,17 @@
 
 Inside PyMOL:
 
-    run /path/to/labviz/src/labviz/pymol/__init__.py      # or: import labviz.pymol  if labviz is on PyMOL's sys.path
-    lv_use Deep Sea Harvest, rams                          # style + palette
+    run /path/to/labviz/src/labviz/pymol/__init__.py, module   # `, module` sets __file__ so palettes.json is found
+    lv_use Deep Sea Harvest, rams                          # palette, style
     lv_chains                                              # palette colours by chain
     lv_ligand resn STI                                     # ligand in the signal / accent colour, protein grey
     lv_save figures/kinase, 300                            # transparent PNG at 300 dpi + .pse
 
 Every style: cartoon + sticks for ligands, transparent background, ray-traced. Flat styles (bertin, swiss, bauhaus,
-archive) use cel shading with an ink outline; the rest use soft studio light. No labels: leave them for Illustrator.
+archive) use cel shading with an ink outline; the rest use two soft lights. The module adds no labels; add them in Illustrator.
 
-Works with only the standard library plus PyMOL: the colour maths is duplicated from labviz.palettes so PyMOL's
-bundled Python does not need matplotlib.
+Needs only PyMOL and the standard library. The colour maths is copied from labviz.palettes because PyMOL's
+bundled Python has no matplotlib, so `import labviz.pymol` fails there; use `run` as above.
 """
 import json
 import math
@@ -188,7 +188,7 @@ def _shading(style):
     cmd.set("cartoon_transparency", 0)
     if st["shading"] == "flat":
         cmd.set("ray_trace_mode", 3 if st["outline"] else 0)   # 3: flat colour + outline
-        cmd.set("ray_trace_color", st["ink"])
+        cmd.set("ray_trace_color", "lv_ink")  # named colour set by use(), since this setting rejects hex strings
         cmd.set("ray_trace_gain", 0.0)
         cmd.set("ambient", 0.9)
         cmd.set("direct", 0.1)

@@ -119,11 +119,32 @@ class StyleTests(unittest.TestCase):
             labels = labviz.key_row(ax, y=1.15)
             self.assertEqual(labels[0].xy[1], 1.15)
 
+    def test_subtitle_and_key_row_keep_left_title(self):
+        with labviz.theme(mode="economist", font="DejaVu Sans"):
+            _, ax = labviz.figure()
+            ax.plot([0, 1], [0, 1], label="Sample")
+            ax.set_title("Kept")
+            labviz.subtitle(ax, "Units")
+            labviz.key_row(ax)
+            self.assertEqual(ax.get_title(loc="left"), "Kept")
+
+    def test_key_row_items_do_not_overlap(self):
+        for dpi in (72, 120, 300):
+            with self.subTest(dpi=dpi), labviz.theme(mode="economist", font="DejaVu Sans"):
+                fig, ax = labviz.figure(dpi=dpi)
+                for name in ("Wild type", "S195A", "H57A"):
+                    ax.plot([0, 1], [0, 1], label=name)
+                labels = labviz.key_row(ax)
+                fig.canvas.draw()
+                swatches = [a for a in ax.texts if a.get_text() == ""]
+                for text, next_swatch in zip(labels, swatches[1:]):
+                    self.assertLess(text.get_window_extent().x1, next_swatch.get_window_extent().x0)
+
     def test_transparent_axes_annotation_uses_mode_paper(self):
         from matplotlib.colors import to_rgba
         with labviz.theme(mode="dark"):
             _, ax = labviz.figure()
-            label = labviz.annotate("Note", (0, 0), ax=ax)
+            label = labviz.annotate("Note", (0, 0), ax=ax, background="auto")
             self.assertEqual(label.get_bbox_patch().get_facecolor(),
                              to_rgba(labviz.COLOURS["dark"]["paper"], 0.92))
 

@@ -47,6 +47,7 @@ SCALES = {"paper": _PAPER, "slides": _SLIDE, "dark": _SLIDE, "print": _PAPER, "a
 MODES = tuple(SCALES)
 
 LINESTYLES = ["-", "--", ":", "-."]
+MARK_SPACING = 0.06  # minimum gap between markers, as a fraction of the axes diagonal
 MARKERS = ["o", "s", "^", "D"]
 
 _FONT_WARNED = set()
@@ -86,10 +87,12 @@ def rc(palette_name=None, mode="paper", font=None):
     c, s = COLOURS[mode], SCALES[mode]
     archive = mode == "archive"
     if mode == "print":
-        # Bertin: texture, never hue. weight / hollow marks / dashes; hatch_bars() adds the area textures
+        # Bertin: texture, never hue. weight / hollow marks / dashes; hatch_bars() adds the area textures.
+        # Markers on dense lines are spaced out at export (helpers._space_markers), not here: a markevery
+        # in the cycle would also drop points from marker-only plots.
         cyc = (cycler(color=[c["ink"]] * 4) + cycler(linewidth=[s["lw"] * 1.8, s["lw"] * 0.7, s["lw"] * 0.7, s["lw"] * 0.7])
                + cycler(linestyle=["-", "-", "-", (0, (3, 2.5))]) + cycler(marker=["", "o", "|", ""])
-               + cycler(markerfacecolor=["none", c["paper"], c["ink"], "none"]) + cycler(markevery=[1, 3, 3, 1]))
+               + cycler(markerfacecolor=["none", c["paper"], c["ink"], "none"]))
     elif archive:
         cyc = cycler(color=[accent(palette_name, c["paper"])] + ARCHIVE_GREYS) + cycler(linestyle=LINESTYLES)
     elif mode == "rams":
@@ -108,9 +111,11 @@ def rc(palette_name=None, mode="paper", font=None):
     diverging(palette_name, background=c["paper"])
     hair = 0.5 if archive else (0.45 if mode == "rams" else s["axlw"])
     spines_lb = mode not in ("economist", "swiss")
-    grid_axis = {"archive": "both", "economist": "y", "swiss": "y", "paper": "y", "slides": "y", "dark": "y"}.get(mode, "none")
+    grid_axis = {"archive": "y", "economist": "y", "swiss": "y", "paper": "y", "slides": "y", "dark": "y"}.get(mode, "none")
     return {
-        "font.family": "sans-serif",
+        # A list of families, not the "sans-serif" alias, so matplotlib falls back per glyph:
+        # Figtree has no ≈ or superscript minus, and those come from DejaVu Sans instead of a box.
+        "font.family": [font, "DejaVu Sans"] if font != "DejaVu Sans" else [font],
         "font.sans-serif": [font] + [f for f in FALLBACK_FONTS if f != font],
         "font.size": s["font"],
         "axes.titlesize": s["title"], "axes.labelsize": s["label"],
@@ -196,12 +201,12 @@ def theme(palette_name=None, mode="paper", font=None, *, strict_fonts=False):
 
 
 def theme_mode():
-    """The mode use()/theme() last applied: paper | slides | dark | print | archive."""
+    """The mode use()/theme() last applied; one of labviz.MODES."""
     return CURRENT["mode"]
 
 
 def figure(width="single", aspect=0.618, nrows=1, ncols=1, height=None, **kwargs):
-    """plt.subplots sized to a real page. width: 'single' (89 mm), 'onehalf', 'double' (183 mm), 'slide', 'halfslide', or inches.
+    """plt.subplots sized for the printed page or slide. width: 'single' (89 mm), 'onehalf', 'double' (183 mm), 'slide', 'halfslide', or inches.
 
     Height defaults to golden-ratio panels; slides are fixed 16:9.
     """
@@ -213,6 +218,12 @@ def figure(width="single", aspect=0.618, nrows=1, ncols=1, height=None, **kwargs
     fig, axes = plt.subplots(nrows, ncols, figsize=(w, h), **kwargs)
     if CURRENT["mode"] == "economist":
         from .helpers import right_labels
-        for ax in (axes.flat if hasattr(axes, "flat") else [axes]):
+        grid = axes if hasattr(axes, "flat") else None
+        for ax in (axes.flat if grid is not None else [axes]):
             right_labels(ax)
+        if grid is not None and kwargs.get("sharey") in (True, "all", "row"):
+            # shared y: only the rightmost column shows the tick labels (subplots() left them on the first)
+            for col, column in enumerate(grid.reshape(nrows, ncols).T):
+                for ax in column:
+                    ax.tick_params(axis="y", labelright=col == ncols - 1)
     return fig, axes

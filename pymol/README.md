@@ -1,49 +1,64 @@
-# labviz · PyMOL
+# labviz for PyMOL
 
-Protein illustrations in the same styles as the figures. One `.pml` per style here, and the `labviz.pymol` module they all
-call (`src/labviz/pymol/__init__.py`). Everything renders on a transparent background, ray-traced, cartoon + sticks.
+These scripts apply the labviz figure styles to protein structures. Each `.pml` file sets one style. All of them
+call the `labviz.pymol` module (`src/labviz/pymol/__init__.py`). Every style shows cartoon plus sticks, and ray-traces
+to a PNG with a transparent background.
 
 ## Quick start
 
+From a shell, in the repo root or in `pymol/`:
+
+```bash
+pymol -cq pymol/rams.pml -- my.pdb
 ```
-# inside PyMOL, once per session
-run /path/to/labviz/src/labviz/pymol/__init__.py
+
+Inside PyMOL:
+
+```
+run /path/to/labviz/src/labviz/pymol/__init__.py, module
 fetch 1TRN
 lv_use Deep Sea Harvest, rams
 lv_ligand organic
 lv_save figures/trypsin, 300, 90
 ```
 
-or from a shell: `pymol -cq pymol/rams.pml` after editing the load line. To make the module importable permanently,
-add `/path/to/labviz/src` to PyMOL's `sys.path` in `~/.pymolrc` (`python` / `import sys; sys.path.append(...)` / `python end`).
+Keep `, module` on the `run` line. Without it, the module cannot find `palettes.json`. Put the `run` line in
+`~/.pymolrc` to load the commands in every session. `import labviz.pymol` does not work in PyMOL's bundled Python,
+because the `labviz` package imports matplotlib and that Python does not include it.
 
 ## Commands
 
-| command | does |
+| command | what it does |
 |---|---|
-| `lv_use palette, style` | applies shading, outline, named colours `lv1..lv4`, `lv_ink`, `lv_grey`, `lv_ramp0..6`; cartoon + sticks, protein grey |
-| `lv_chains [sel]` | palette colours per chain; Bertin also cycles cartoon / ribbon / tube / loop |
-| `lv_domains sel1, sel2, ...` | regions in palette order, rest grey |
-| `lv_ligand [sel]` | protein grey, ligand in the signal / accent / first colour, 4 Å site as thin sticks |
-| `lv_ss [sel]` | helix, sheet in series 1 and 2, loops grey |
-| `lv_bfactor [sel], [min], [max]` | b column on the sequential ramp (paper → key colour) |
-| `lv_save path, [dpi], [width_mm]` | transparent PNG at the figure width + .pse |
-| `lv_gallery [pdb], [ligand], [out], [palette]` | every style from one view, for checking |
+| `lv_use palette, style` | sets shading and outline, defines colours `lv1`–`lv4`, `lv_ink`, `lv_muted`, `lv_grey` and `lv_ramp0`–`lv_ramp6`, shows cartoon and sticks, colours the protein grey |
+| `lv_chains [sel]` | one palette colour per chain; in Bertin style each chain also gets a different representation (cartoon, ribbon, tube, loop) |
+| `lv_domains sel1, sel2, ...` | each selection in the next palette colour, everything else grey |
+| `lv_ligand [sel]` | protein grey, ligand in the signal, accent or first series colour, residues within 4 Å as thin sticks |
+| `lv_ss [sel]` | helices in series colour 1, sheets in colour 2, loops grey |
+| `lv_bfactor [sel], [min], [max]` | the b column on the sequential ramp (paper colour to key colour) |
+| `lv_save path, [dpi], [width_mm]` | transparent PNG at the given width, plus a `.pse` session |
+| `lv_gallery [pdb], [ligand], [out], [palette]` | renders every style from one view, for comparison |
 
 ## Styles
 
 | script | look |
 |---|---|
-| `paper.pml` | Main (paper). Palette colours by chain, soft studio light. |
-| `dark.pml` | Main (dark slides). Same, contrast-checked against a dark ground. |
-| `archive.pml` | 1970s technical report. Grey protein, one accent on the ligand, ink outline. |
-| `economist.pml` | Editorial. Palette ordered by contrast, soft light. |
-| `bertin.pml` | Print. No hue: greys by lightness and a different representation per chain, ink outline. |
-| `rams.pml` | One signal colour on the ligand, the protein in ink tints, soft light. |
-| `swiss.pml` | Red on black weights, flat, ink outline. |
-| `bauhaus.pml` | Red, blue, yellow, black, flat, ink outline. |
-| `midcentury.pml` | Gouache tints, soft light. |
+| `paper.pml` | Palette colours by chain, two soft lights. |
+| `dark.pml` | As paper, with colours contrast-checked for a dark slide background. |
+| `archive.pml` | 1970s technical report: grey protein, one accent colour on the ligand, ink outline. |
+| `economist.pml` | Palette colours in contrast order, two soft lights. |
+| `bertin.pml` | No hue: chains in greys of different lightness, each in a different representation, ink outline. |
+| `rams.pml` | One signal colour on the ligand, the protein in tints of the ink, two soft lights. |
+| `swiss.pml` | Red with three weights of black and grey, flat shading, ink outline. |
+| `bauhaus.pml` | Red, blue, yellow and black, flat shading, ink outline. |
+| `midcentury.pml` | Brick, teal, mustard and warm grey, two soft lights. |
 
-Flat styles (archive, bertin, swiss, bauhaus) use `ray_trace_mode 3`: flat colour with an ink outline, no specular.
-Soft styles use two lights, low specular and depth cue. Colours come from `palettes.json` through the same contrast
-rules as the plots (`palette`, `accent`, `signal`), so a chain in PyMOL matches series 1 in the neighbouring chart.
+The flat styles (archive, bertin, swiss, bauhaus) use `ray_trace_mode 3`: flat colour, an outline in the style's ink
+colour, and no specular highlights. The soft styles use two lights, low specular and depth cueing. Colours come from
+`palettes.json` through the same contrast rules as the plots (`palette`, `accent`, `signal`), so chain 1 in PyMOL
+has the same colour as series 1 in a matplotlib figure with the same palette and style.
+
+## Notes on editing the scripts
+
+PyMOL splits a line at every `;`, including inside comments. It also passes a comment written after an `lv_`
+command to that command as part of its arguments. Keep comments on their own lines and do not use semicolons in them.

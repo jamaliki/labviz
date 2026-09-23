@@ -75,9 +75,9 @@ def mix(a, b, t):
 # ---- palette → series colours --------------------------------------------
 
 def ensure_contrast(colors, background="#ffffff", ratio=2.0):
-    """Nudge each colour's lightness away from the paper until it reads (WCAG ratio).
+    """Shift each colour's Oklab lightness away from the paper until its WCAG contrast reaches ratio.
 
-    Keeps hue and chroma, so a palette still looks like itself on cream, white or navy.
+    Hue and chroma are kept, so a palette keeps its character on cream, white or navy.
     """
     dark_bg = luminance(background) < 0.2
     out = []
@@ -96,8 +96,8 @@ def ensure_contrast(colors, background="#ffffff", ratio=2.0):
 def order_for_lines(colors, background="#ffffff"):
     """Reorder for maximum contrast between consecutive series.
 
-    First: the colour that reads best on the paper. Then greedily the colour farthest (Oklab)
-    from everything already chosen, so series 1–2 are the most distinct pair, 1–3 the next, and so on.
+    The first colour has the highest contrast on the paper. Each next one is the colour farthest (Oklab)
+    from all colours already chosen, so series 1–2 are the most distinct pair, 1–3 the next, and so on.
     """
     labs = {c: to_oklab(c) for c in colors}
     rest = list(colors)
@@ -142,21 +142,22 @@ def chroma(color):
 
 
 def signal(name=None, background="#ffffff"):
-    """The Rams signal colour: the most chromatic palette colour that still reads on the paper (3:1), so it never
-    collapses into the ink the way a navy would."""
+    """The Rams signal colour: the most chromatic palette colour with at least 3:1 contrast on the paper.
+    Choosing by chroma keeps it distinct from the ink; a navy, for example, would look black."""
     cs = ensure_contrast(PALETTES[name or DEFAULT], background, 3.0)
     return max(cs, key=chroma)
 
 
 def sequential(name=None, background="#ffffff", n=256, register=True):
-    """Palette-derived sequential colormap: paper → the palette colour that reads strongest on it.
+    """Palette-derived sequential colormap: paper → the palette colour with the highest contrast on it.
 
     Low values are near the paper, high values are saturated. For a perceptual map instead, pass
     cmap="viridis" / "cividis" to matplotlib directly; both are acceptable in the system.
     """
     name = name or DEFAULT
     far = _far_end(PALETTES[name], background)
-    near = mix(far, background, 0.92)
+    # On a dark ground the lowest step must still show as a cell, not vanish into the paper.
+    near = mix(far, background, 0.92 if luminance(background) > 0.2 else 0.8)
     stops = [mix(near, far, i / (n - 1)) for i in range(n)]
     cmap = LinearSegmentedColormap.from_list(f"{name} seq", stops, N=n)
     if register:

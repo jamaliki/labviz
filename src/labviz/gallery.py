@@ -5,7 +5,7 @@
     python -m labviz.gallery --all-palettes --formats png svg
 
 The spec page (Labviz Design System.dc.html) draws browser previews of the same charts; this script
-writes the matplotlib truth to compare against.
+writes the matplotlib output to compare them with.
 """
 import argparse
 from pathlib import Path
@@ -14,6 +14,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 import labviz
+from labviz.theme import MM, SCALES
 
 R = np.random.default_rng(3)
 MUTANTS = ["Wild type", "S195A", "H57A", "D102N"]
@@ -101,12 +102,12 @@ def ci(ax):
     ax.set_xscale("log")
     if labviz.theme_mode() == "archive":
         labviz.refline(ax, x=50, y=50, label="IC$_{50}$ 50 nM")
-    ax.set(xlabel="Inhibitor (nM)", ylabel="Inhibition (%)", title="IC$_{50}$ ≈ 50 nM", ylim=(0, 110))
+    ax.set(xlabel="Inhibitor (nM)", ylabel="Inhibition (%)", title=r"IC$_{50} \approx$ 50 nM", ylim=(0, 110))
 
 
 def lollipop(ax):
-    names = ["CALB", "CvFAP", "TEV", "PETase", "OleT", "HRP", "GFP", "LacZ"]
-    vals = np.sort(R.uniform(5, 95, 8))[::-1]
+    names = ["CALB", "CvFAP", "TEV", "PETase", "OleT", "GFP"]
+    vals = np.sort(R.uniform(5, 95, len(names)))[::-1]
     c = plt.rcParams["axes.prop_cycle"].by_key()["color"][0]
     y = np.arange(len(names))[::-1]
     ax.hlines(y, 0, vals, color=c, linewidth=plt.rcParams["lines.linewidth"])
@@ -114,9 +115,13 @@ def lollipop(ax):
     for v, yy in zip(vals, y):
         ax.annotate(f"{v:.0f}", (v, yy), xytext=(7, 0), textcoords="offset points", va="center", fontsize=plt.rcParams["xtick.labelsize"])
     ax.set_yticks(y, names)
+    if labviz.theme_mode() == "economist":  # category names belong next to their stems, not on the right
+        ax.yaxis.tick_left()
+        for t in ax.get_yticklabels():
+            t.set_va("center")
     ax.grid(False)
     labviz.despine(ax, left=True)
-    ax.set(xlabel="Expression yield (mg L⁻¹)", title="Yields, sorted", xlim=(0, 110))
+    ax.set(xlabel="Expression yield (mg L⁻¹)", title="Yields, sorted", xlim=(0, 110), ylim=(-0.7, len(names) - 0.3))
 
 
 def facets(fig, axes):
@@ -124,53 +129,68 @@ def facets(fig, axes):
     for k, ax in enumerate(axes.flat):
         for s in range(2):
             ax.plot(t, (1 - np.exp(-t * (2 + k) * (1 + s))) * (80 - 10 * s) + R.normal(0, 1.5, 40), label=["WT", "S195A"][s])
-        ax.set_title(f"{20 + 5 * k} °C")
-        ax.set_xticks([0, 0.5, 1])
-    for ax in axes[-1]:
-        ax.set_xlabel("Time (h)")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("Yield (%)")
-    labviz.legend_boxed(axes[0, -1])
-    fig.suptitle("Kinetics by temperature", ha="left", x=0.02)
+        # panel name inside the top-left corner, where the curves are still low: saves a title row per panel
+        ax.text(0.03, 0.97, f"{20 + 5 * k} °C", transform=ax.transAxes, ha="left", va="top",
+                fontweight="bold", fontsize=plt.rcParams["axes.labelsize"])
+    # At slide scale the 18 pt panel names take a third of each short panel: leave room above the data.
+    top = 140 if SCALES[labviz.theme_mode()]["font"] > 10 else 110
+    axes[0, 0].set(xlim=(0, 1), ylim=(0, top), xticks=[0, 0.5, 1], xticklabels=["0", "0.5", "1"], yticks=[0, 50, 100])
+    fig.supxlabel("Time (h)", fontsize=plt.rcParams["axes.labelsize"])
+    fig.supylabel("Yield (%)", fontsize=plt.rcParams["axes.labelsize"])
+    fig.suptitle("Kinetics by temperature", ha="left", x=0.02, fontweight=plt.rcParams["axes.titleweight"],
+                 fontsize=plt.rcParams["axes.titlesize"])
+    # one key for all six panels, to the right of the top row
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside right upper", frameon=False)
 
 
 def rings(fig, ax):
     """Concentric ring segments on a polar axes: one ring per run, arc length = value."""
+    slide_scale = SCALES[labviz.theme_mode()]["font"] > 10
     fig.delaxes(ax)
     ax = fig.add_subplot(projection="polar")
     ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)
     colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
     runs = [("37 °C", 0.82), ("30 °C", 0.61), ("25 °C", 0.44), ("20 °C", 0.27)]
     for k, (nm, v) in enumerate(runs):
-        r = 4 - k
-        ax.bar(0, 0.6, width=v * 2 * np.pi, bottom=r - 0.3, align="edge", color=colors[k % len(colors)], label=nm)
-        ax.annotate(f"{nm}  {v:.0%}", xy=(v * 2 * np.pi, r), xytext=(8, 0), textcoords="offset points", va="center",
-                    fontsize=plt.rcParams["legend.fontsize"], color=colors[k % len(colors)])
-    ax.set_rlim(0, 4.6)
+        r = 5 - k  # radii 5..2: the empty centre leaves room for the labels
+        ax.bar(0, 0.6, width=v * 2 * np.pi, bottom=r - 0.3, align="edge", color=colors[k % len(colors)],
+               label=f"{nm}  {v:.0%}")
+        if not slide_scale:
+            # Label at the ring's start (12 o'clock), just left of the axis: that stretch of each track is
+            # empty unless the value exceeds 90 %.
+            ax.annotate(f"{nm}  {v:.0%}", xy=(0, r), xytext=(-5, 0), textcoords="offset points", ha="right",
+                        va="center", fontsize=plt.rcParams["legend.fontsize"], color=colors[k % len(colors)])
+    if slide_scale:  # 18 pt labels are taller than the ring spacing: use a key beside the chart
+        ax.legend(loc="center left", bbox_to_anchor=(1.1, 0.5), frameon=False, handlelength=1)
+    ax.set_rlim(0, 5.6)
     ax.set_rticks([])
-    ax.set_thetagrids([0, 90, 180, 270], ["0", "25", "50", "75"])
+    ax.set_thetagrids([0, 90, 180, 270], ["0 %", "25 %", "50 %", "75 %"])
     ax.grid(True, axis="x", color=plt.rcParams["grid.color"], lw=plt.rcParams["axes.linewidth"], ls=(0, (4, 3)))
-    ax.spines["polar"].set_linewidth(plt.rcParams["axes.linewidth"])
-    ax.set_title("Conversion at 24 h, by temperature")
+    ax.spines["polar"].set_visible(False)  # the outer circle would cross the labels
+    ax.set_title("Conversion at 24 h")
 
 
 CHARTS = ["line", "scatter", "bars", "violins", "heatmap", "ci", "lollipop", "facets", "rings"]
 
 
 def render(palette, mode, out, formats):
-    with labviz.theme(palette, mode):
+    """Draw every chart of one mode on the same canvas, so type and strokes match across the set:
+    89 × 62 mm for the journal modes, a 16:9 half slide (6.4 × 3.6 in) for the slide-scale modes."""
+    with labviz.theme(palette, mode), plt.rc_context({"savefig.bbox": "standard"}):
+        # "standard" keeps the whole canvas; a tight crop would make every chart a different size
+        slide_scale = SCALES[mode]["font"] > 10
+        size = dict(width="halfslide") if slide_scale else dict(width="single", height=62 * MM)
         for name in CHARTS:
-            width = "single" if mode in ("paper", "print") else "halfslide"
             if name == "facets":
-                fig, axes = labviz.figure(width, nrows=2, ncols=3, sharey=True, aspect=0.8)
+                fig, axes = labviz.figure(**size, nrows=2, ncols=3, sharex=True, sharey=True)
+                fig.get_layout_engine().set(w_pad=4 / 72)  # keep tick labels of neighbouring panels apart
                 facets(fig, axes)
             else:
-                fig, ax = labviz.figure(width)
+                fig, ax = labviz.figure(**size)
                 if name in ("heatmap", "rings"):
                     globals()[name](fig, ax)
                 else:
                     globals()[name](ax)
-                labviz.panel_labels(fig)
             slug = palette.lower().replace(" ", "-")
             if mode == "swiss":
                 labviz.module_grid(fig)

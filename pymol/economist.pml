@@ -1,29 +1,48 @@
-# labviz economist: Editorial. Palette ordered by contrast, soft light.
+# labviz economist: Palette colours by chain, in contrast order, two soft lights.
 # Usage:  pymol -cq economist.pml -- my.pdb        (or @economist.pml inside PyMOL after loading a structure)
-# Requires the labviz package on PyMOL's path; run it once with:  run /path/to/labviz/src/labviz/pymol/__init__.py
+# Finds src/labviz/pymol when run from the repo root or from pymol/. Elsewhere, first run:  run /path/to/labviz/src/labviz/pymol/__init__.py, module
 python
-import sys, os
-try:
-    import labviz.pymol
-except ImportError:
-    here = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
-    exec(open(os.path.join(here, "..", "src", "labviz", "pymol", "__init__.py")).read())
+import importlib.util, os, sys
+from pymol import cmd
+if "lv_use" not in cmd.keyword:
+    try:
+        import labviz.pymol
+    except ImportError:
+        # PyMOL's Python has no matplotlib, so load the module file from the repo root or from pymol/.
+        paths = [os.path.join(root, "src", "labviz", "pymol", "__init__.py") for root in (os.getcwd(), os.pardir)]
+        paths = [p for p in paths if os.path.exists(p)]
+        if not paths:
+            raise ImportError("labviz.pymol not found. Run this script from the labviz repo root or from pymol/")
+        spec = importlib.util.spec_from_file_location("labviz_pymol", paths[0])
+        spec.loader.exec_module(importlib.util.module_from_spec(spec))
+# Structure files given after `--` on the command line, skipping any already loaded.
+for f in sys.argv[1:]:
+    name, ext = os.path.splitext(os.path.basename(f))
+    if os.path.isfile(f) and ext.lower() not in (".pml", ".py") and name not in cmd.get_names():
+        cmd.load(f)
 python end
 
 # ---- style --------------------------------------------------------------
-lv_use Deep Sea Harvest, economist          # change the palette here: any key of palettes.json
+# change the palette here: any key of palettes.json
+lv_use Deep Sea Harvest, economist
 
-# ---- what gets the colour (keep one, or combine) --------------------------
-lv_chains                         # palette colours by chain
+# ---- what gets the colour (use one, or combine them) ----------------------
+# palette colours by chain
+lv_chains
 # lv_domains chain A and resi 1-120, chain A and resi 121-240
-# lv_ligand organic                # protein grey, ligand in the first series colour, site residues as thin sticks
-# lv_ss                            # helix / sheet / loop
-# lv_bfactor polymer               # B-factor (or conservation in the b column) on the sequential ramp
+# protein grey, ligand in the first series colour, site residues as thin sticks
+# lv_ligand organic
+# helix / sheet / loop
+# lv_ss
+# B-factor (or conservation in the b column) on the sequential ramp
+# lv_bfactor polymer
 
 # ---- view -----------------------------------------------------------------
 remove solvent
 orient polymer
-# set_view (...)                   # paste a saved view for reproducible figures
+# paste a saved view for reproducible figures
+# set_view (...)
 
 # ---- export: transparent PNG, soft shading ------------------------------------
-lv_save figures/protein_economist, 300, 90   # dpi, width in mm (90 single column, 180 double, 340 slide)
+# dpi, width in mm (90 single column, 180 double, 340 slide)
+lv_save figures/protein_economist, 300, 90
