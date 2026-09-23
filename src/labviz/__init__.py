@@ -8,7 +8,7 @@ from .theme import use, theme, rc, figure, MODES, WIDTHS, COLOURS, CURRENT, them
 from .annotations import annotate
 from .helpers import panel_labels, label_lines, save, despine, round_bars, heatmap, legend_boxed, callout, refline, caps, subtitle, key_row, source, right_labels, hatch_bars, module_grid, stipple_band, print_shadow
 
-__version__ = "0.3.1"
+__version__ = "0.4.0"
 __all__ = [
     "annotate",
     "PALETTES", "DEFAULT", "palette", "accent", "signal", "sequential", "diverging", "order_for_lines", "ensure_contrast",

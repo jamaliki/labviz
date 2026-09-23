@@ -141,3 +141,7 @@ python -m unittest discover -s tests -v
 The suite checks font availability, annotation behavior, style cycles, and all ten export modes.
 Run it against an installed wheel as well as the source, both with and without Seaborn.
 PDF embeds fonts; SVG keeps text editable, so the recipient still needs the matching fonts.
+
+## PyMOL
+
+The same styles for protein illustrations: `pymol/README.md`. Inside PyMOL, `run src/labviz/pymol/__init__.py`, then `lv_use Deep Sea Harvest, rams`, `lv_ligand`, `lv_save figures/x, 300, 90`.
